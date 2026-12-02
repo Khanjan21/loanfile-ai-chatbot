@@ -75,14 +75,17 @@ if question:
         st.markdown(question)
 
     with st.chat_message("assistant"):
-        bot = load_assistant()
         where = None if lender == "All lenders" else {"lender": lender}
-        with st.spinner("Searching documents and writing an answer..."):
-            try:
+        try:
+            bot = load_assistant()
+            with st.spinner("Searching documents and writing an answer..."):
                 result = bot.ask(question, where=where)
-                answer, sources = result["answer"], result["sources"]
-            except Exception as e:  # e.g. Groq rate limit or network error
-                answer, sources = f"Sorry, something went wrong while answering: `{type(e).__name__}`. Please try again.", []
+            answer, sources = result["answer"], result["sources"]
+        except OSError as e:  # e.g. "paging file is too small" while loading the models on a low-RAM machine
+            answer, sources = ("Sorry, the search models could not be loaded: not enough free memory "
+                               f"(`{e}`). Close other programs and try again."), []
+        except Exception as e:  # e.g. Groq rate limit or network error
+            answer, sources = f"Sorry, something went wrong while answering: `{type(e).__name__}`. Please try again.", []
         st.markdown(answer)
         show_sources(sources)
     st.session_state.messages.append({"role": "assistant", "content": answer, "sources": sources})
