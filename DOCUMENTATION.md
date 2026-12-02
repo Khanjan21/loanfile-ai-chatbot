@@ -1,7 +1,7 @@
-# LoanFile AI: technical documentation
+﻿# LoanFile AI: technical documentation
 
 This document explains how the phase 1 chatbot is built and why. For a project overview and setup steps, see
-the [README](../README.md).
+the [README](README.md).
 
 **Contents:**
 1. [Business problem](#1-business-problem)
@@ -47,25 +47,25 @@ transparent (every fact is cited, with status and date), and honest (it says whe
 ### 2.1 Overview
 
 ```
-            ┌──────────────────────── OFFLINE: ingestion (run once) ────────────────────────┐
-            │                                                                                │
- sources ──►│ scrape_to_pdf ─► extract_text ─► build_metadata ─► chunk_documents ─┬─► embed_to_chroma ─► Chroma
-            │ (web → PDF)      (PDF → text)    (metadata.csv)    (chunks.jsonl)  └─► build_bm25 ──────► bm25.pkl
-            └────────────────────────────────────────────────────────────────────────────────┘
+            â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ OFFLINE: ingestion (run once) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+            â”‚                                                                                â”‚
+ sources â”€â”€â–ºâ”‚ scrape_to_pdf â”€â–º extract_text â”€â–º build_metadata â”€â–º chunk_documents â”€â”¬â”€â–º embed_to_chroma â”€â–º Chroma
+            â”‚ (web â†’ PDF)      (PDF â†’ text)    (metadata.csv)    (chunks.jsonl)  â””â”€â–º build_bm25 â”€â”€â”€â”€â”€â”€â–º bm25.pkl
+            â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 
-            ┌──────────────────────── ONLINE: per question ──────────────────────────────────┐
-            │                                                                                │
- question ─►│ app.py (Streamlit) ─► LoanAssistant.ask (rag/answer.py)                        │
-            │                         │                                                      │
-            │                         ├─► HybridRetriever.search (retrieval/hybrid.py)       │
-            │                         │     vector top 20 + BM25 top 20 → RRF → 30           │
-            │                         │     → reranker (full mode) → status weight → top 5   │
-            │                         │                                                      │
-            │                         ├─► no-answer check (full mode)                        │
-            │                         └─► Groq LLM with system rules + formatted sources     │
-            │                                                                                │
- answer  ◄──│ answer text with [Source n] + source list (lender, status, page, URL, score)   │
-            └────────────────────────────────────────────────────────────────────────────────┘
+            â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ONLINE: per question â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+            â”‚                                                                                â”‚
+ question â”€â–ºâ”‚ app.py (Streamlit) â”€â–º LoanAssistant.ask (rag/answer.py)                        â”‚
+            â”‚                         â”‚                                                      â”‚
+            â”‚                         â”œâ”€â–º HybridRetriever.search (retrieval/hybrid.py)       â”‚
+            â”‚                         â”‚     vector top 20 + BM25 top 20 â†’ RRF â†’ 30           â”‚
+            â”‚                         â”‚     â†’ reranker (full mode) â†’ status weight â†’ top 5   â”‚
+            â”‚                         â”‚                                                      â”‚
+            â”‚                         â”œâ”€â–º no-answer check (full mode)                        â”‚
+            â”‚                         â””â”€â–º Groq LLM with system rules + formatted sources     â”‚
+            â”‚                                                                                â”‚
+ answer  â—„â”€â”€â”‚ answer text with [Source n] + source list (lender, status, page, URL, score)   â”‚
+            â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 ```
 
 ### 2.2 Request flow, step by step
@@ -74,7 +74,7 @@ transparent (every fact is cited, with status and date), and honest (it says whe
 2. **Vector search:** bge-m3 turns the question into a 1024-dimension vector. Chroma returns the 20 nearest
    chunks by cosine similarity, filtered by lender if one is selected.
 3. **Keyword search:** BM25 scores every chunk on exact word overlap and returns the top 20.
-4. **Fusion:** Reciprocal Rank Fusion gives each chunk `Σ 1 / (60 + rank)` over both lists. The best 30 are
+4. **Fusion:** Reciprocal Rank Fusion gives each chunk `Î£ 1 / (60 + rank)` over both lists. The best 30 are
    the candidates.
 5. **Reranking (full mode):** the cross-encoder reads each (question, chunk) pair and gives a relevance score
    from 0 to 1.
@@ -84,8 +84,8 @@ transparent (every fact is cited, with status and date), and honest (it says whe
    the answer, without calling the LLM.
 8. **Generation:** the 5 chunks are formatted as numbered sources, each with lender, who it applies to,
    section, URL, collected date and any status warning. They go to the LLM with the system rules.
-9. The answer and its sources are shown. The source list shows a status badge: 🟢 current, 🟡 unverified,
-   🔴 withdrawn.
+9. The answer and its sources are shown. The source list shows a status badge: ðŸŸ¢ current, ðŸŸ¡ unverified,
+   ðŸ”´ withdrawn.
 
 ---
 
@@ -113,7 +113,7 @@ pypdfium2 extracts each page into `dataset/extracted/*.txt` with `=== Page N ===
 its page number. Noise lines are removed: Devanagari headers of bilingual RBI documents, "Withdrawn"
 watermarks, and RBI caution and telephone lines.
 
-### 3.3 Metadata (`ingestion/build_metadata.py` → `dataset/metadata.csv`)
+### 3.3 Metadata (`ingestion/build_metadata.py` â†’ `dataset/metadata.csv`)
 
 | Field | Meaning | Example |
 |---|---|---|
@@ -126,15 +126,15 @@ watermarks, and RBI caution and telephone lines.
 
 Status distribution: 9 current, 16 unverified, 2 withdrawn.
 
-### 3.4 Chunking (`ingestion/chunk_documents.py` → `dataset/chunks.jsonl`)
+### 3.4 Chunking (`ingestion/chunk_documents.py` â†’ `dataset/chunks.jsonl`)
 
 Each type of document gets its own chunking method, because one fixed size would break tables and legal
 paragraphs.
 
 | Method | Used for | How | Chunks |
 |---|---|---|---|
-| `topic` | RBI directions, MITC, agreements, KFS | Split by structure (Chapter → Section → numbered paragraph), with the full heading path attached. Long sections are split at about 350 words, short ones merged | 213 |
-| `table` | Fee and interest tables | Each table is kept as one chunk with its heading. Only tables containing ₹ or % count, which filters out layout tables | 61 |
+| `topic` | RBI directions, MITC, agreements, KFS | Split by structure (Chapter â†’ Section â†’ numbered paragraph), with the full heading path attached. Long sections are split at about 350 words, short ones merged | 213 |
+| `table` | Fee and interest tables | Each table is kept as one chunk with its heading. Only tables containing â‚¹ or % count, which filters out layout tables | 61 |
 | `sliding` | Lender guides and overview pages | Split by the page's own section headings, then 500-word windows with 100-word overlap | 143 |
 | | | **Total** | **417** |
 
@@ -162,7 +162,7 @@ Each chunk stores its text, heading, page and all of its document's metadata, so
 
 **Lite mode** (`LOANFILE_RERANKER=off`): the reranker is not loaded and CUDA is never started, which cuts the
 process from about 4.6 GB to 3.1 GB. The 30 candidates are ordered by their fused score instead, scaled to
-0–1. The no-answer cutoff is skipped, because it is calibrated on reranker scores; the LLM's
+0â€“1. The no-answer cutoff is skipped, because it is calibrated on reranker scores; the LLM's
 "answer only from the sources" rule handles uncovered questions instead.
 
 ### 3.7 Answer generation (`rag/answer.py`)
@@ -213,13 +213,13 @@ Development hardware: Windows 11 laptop, 7.7 GB RAM, NVIDIA RTX 2050 with 4 GB V
 
 ## 5. Execution instructions
 
-The full setup is in the [README](../README.md#5-execution-instructions). In short:
+The full setup is in the [README](README.md#5-execution-instructions). In short:
 
 1. Create the venv, install PyTorch (CUDA or CPU build), then `pip install -r requirements.txt`.
 2. Download and convert the models: `download_model.py`, `convert_embedder_safetensors.py`,
    `convert_models_fp16.py`.
-3. Build the knowledge base, in this order: `extract_text` → `build_metadata` → `chunk_documents` →
-   `embed_to_chroma` → `build_bm25`.
+3. Build the knowledge base, in this order: `extract_text` â†’ `build_metadata` â†’ `chunk_documents` â†’
+   `embed_to_chroma` â†’ `build_bm25`.
 4. Create `chatbot/.env` with `GROQ_API_KEY` (and `LOANFILE_RERANKER=off` on a low-memory machine).
 5. Run `streamlit run app.py` and open http://localhost:8501.
 
@@ -250,10 +250,10 @@ The full setup is in the [README](../README.md#5-execution-instructions). In sho
 | Test | What it checks | Result |
 |---|---|---|
 | `ingestion/test_hybrid.py` | 10 questions with known answer text: does the answer chunk appear in the results? | Hybrid: **10 / 10**; vector only: 9 / 10 |
-| `rag/test_answers.py` | 8 end-to-end questions: fees, penal charges, KFS rule, digital lending, Hinglish, a bank-vs-NBFC question, a lender with no data (PNB), an off-topic question | Correct: HDFC fee (up to ₹6,500 + GST), SBI penal charges, NBFC KFS requirement, digital-lending contact (with withdrawn warning), PNB "not found", off-topic refusal. Not yet re-verified after prompt fixes: the bank-vs-NBFC question and the Hinglish reply |
+| `rag/test_answers.py` | 8 end-to-end questions: fees, penal charges, KFS rule, digital lending, Hinglish, a bank-vs-NBFC question, a lender with no data (PNB), an off-topic question | Correct: HDFC fee (up to â‚¹6,500 + GST), SBI penal charges, NBFC KFS requirement, digital-lending contact (with withdrawn warning), PNB "not found", off-topic refusal. Not yet re-verified after prompt fixes: the bank-vs-NBFC question and the Hinglish reply |
 | Streamlit headless test (lite mode) | UI renders; one loan question and one off-topic question | SBI penal charges answered correctly with citation in 10 s; cricket question correctly declined. Process memory 3.1 GB |
 
-Speed: retrieval about 2 s, LLM about 1–2 s when not rate-limited.
+Speed: retrieval about 2 s, LLM about 1â€“2 s when not rate-limited.
 
 ---
 
@@ -262,7 +262,7 @@ Speed: retrieval about 2 s, LLM about 1–2 s when not rate-limited.
 | Area | Limitation | Impact |
 |---|---|---|
 | Coverage | No RBI directions for banks; the two withdrawn RBI directions have no replacements in the dataset | Bank-rule questions rely on bank documents only |
-| Freshness | Data collected 18–19 November 2026; 16 of 27 sources are unverified lender pages | Fees may be out of date; answers say so |
+| Freshness | Data collected 18â€“19 November 2026; 16 of 27 sources are unverified lender pages | Fees may be out of date; answers say so |
 | Scope | 9 lenders, personal loans only | Other lenders and loan types are not covered |
 | Reasoning | The bank-vs-NBFC prompt fix is not retested | Possible wrong scope on rare questions |
 | Lite mode | No reranker; no relevance cutoff | Slightly less precise ranking; unrelated sources may appear under a refusal |
@@ -336,9 +336,9 @@ Speed: retrieval about 2 s, LLM about 1–2 s when not rate-limited.
 | `chatbot/rag/answer.py` | `LoanAssistant`: retrieval, no-answer check, Groq call, system prompt |
 | `chatbot/rag/test_answers.py` | End-to-end answer tests (8 questions) |
 | `chatbot/retrieval/hybrid.py` | `HybridRetriever`: vector + BM25 + RRF + reranker + status weighting; source formatting |
-| `chatbot/ingestion/extract_text.py` | PDF → text with page markers and noise removal |
+| `chatbot/ingestion/extract_text.py` | PDF â†’ text with page markers and noise removal |
 | `chatbot/ingestion/build_metadata.py` | Builds `dataset/metadata.csv` |
-| `chatbot/ingestion/chunk_documents.py` | Topic, table and sliding-window chunking → `dataset/chunks.jsonl` |
+| `chatbot/ingestion/chunk_documents.py` | Topic, table and sliding-window chunking â†’ `dataset/chunks.jsonl` |
 | `chatbot/ingestion/embed_to_chroma.py` | Embeds chunks into Chroma |
 | `chatbot/ingestion/build_bm25.py` | Builds the BM25 index |
 | `chatbot/ingestion/download_model.py` | Downloads bge-m3 and bge-reranker-v2-m3 |

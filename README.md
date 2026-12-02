@@ -1,4 +1,4 @@
-# LoanFile AI: personal-loan assistant for India
+﻿# LoanFile AI: personal-loan assistant for India
 
 LoanFile AI is a chatbot that answers questions about personal loans in India: lender fees and charges, penal
 interest, prepayment, Key Facts Statements and RBI rules. It answers only from a curated set of official
@@ -7,7 +7,7 @@ know.
 
 This repository is **phase 1** of a larger plan (a loan marketplace with document processing and lender portals,
 see [Potential improvements](#7-potential-improvements)). Detailed technical documentation is in
-[docs/DOCUMENTATION.md](docs/DOCUMENTATION.md).
+[DOCUMENTATION.md](DOCUMENTATION.md).
 
 **Contents:**
 1. [Business problem](#1-business-problem)
@@ -50,7 +50,7 @@ What makes it suitable for financial questions:
 | Need | How the chatbot handles it |
 |---|---|
 | Accurate figures | Fee and interest tables are kept whole during indexing, so an amount is never separated from what it is for |
-| Exact terms (₹ amounts, "KFS", "penal") | Keyword search (BM25) runs next to meaning-based search, so exact terms are not missed |
+| Exact terms (â‚¹ amounts, "KFS", "penal") | Keyword search (BM25) runs next to meaning-based search, so exact terms are not missed |
 | Outdated rules | Each document is tagged `current`, `unverified` or `withdrawn`. Withdrawn and unverified sources rank lower, and the answer warns the user when it relies on one |
 | Bank vs NBFC rules | Each source tells the LLM who it applies to, and the LLM must not apply an NBFC-only rule to banks |
 | Questions it cannot answer | Off-topic or uncovered questions get a clear "I couldn't find this" answer, not a guess |
@@ -65,34 +65,34 @@ question-answering flow** runs for every question.
  OFFLINE: build the knowledge base (run once, re-run when documents change)
 
   Official sources            Ingestion pipeline (chatbot/ingestion)
-  ────────────────            ──────────────────────────────────────────────────────────────────
-  RBI directions   ─┐         1. extract_text      PDF -> text, one block per page, noise removed
-  Bank KFS / MITC   ├─ PDFs ─► 2. build_metadata    lender, doc type, who it applies to, status, URL, date
-  NBFC fee pages    │         3. chunk_documents   structure-aware chunks (417)
-  Lender web pages ─┘         4. embed_to_chroma   bge-m3 vectors ─────────► Chroma vector store
-  (scraped to PDF)            5. build_bm25        keyword index ─────────► BM25 index
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€            â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  RBI directions   â”€â”         1. extract_text      PDF -> text, one block per page, noise removed
+  Bank KFS / MITC   â”œâ”€ PDFs â”€â–º 2. build_metadata    lender, doc type, who it applies to, status, URL, date
+  NBFC fee pages    â”‚         3. chunk_documents   structure-aware chunks (417)
+  Lender web pages â”€â”˜         4. embed_to_chroma   bge-m3 vectors â”€â”€â”€â”€â”€â”€â”€â”€â”€â–º Chroma vector store
+  (scraped to PDF)            5. build_bm25        keyword index â”€â”€â”€â”€â”€â”€â”€â”€â”€â–º BM25 index
 
 
  ONLINE: answer a question (chatbot/app.py -> rag/answer.py -> retrieval/hybrid.py)
 
   User question (Streamlit chat, optional lender filter)
-        │
-        ├─► Vector search (bge-m3 + Chroma) ─── top 20 ─┐
-        │                                                ├─► Reciprocal Rank Fusion ─► 30 candidates
-        └─► Keyword search (BM25) ──────────── top 20 ─┘
-                                                                     │
+        â”‚
+        â”œâ”€â–º Vector search (bge-m3 + Chroma) â”€â”€â”€ top 20 â”€â”
+        â”‚                                                â”œâ”€â–º Reciprocal Rank Fusion â”€â–º 30 candidates
+        â””â”€â–º Keyword search (BM25) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ top 20 â”€â”˜
+                                                                     â”‚
                                   Reranker (bge-reranker-v2-m3) scores each (question, chunk) pair
                                   [skipped in lite mode: fused rank is used instead]
-                                                                     │
-                                  Status-aware ranking: current ×1.0, unverified ×0.9, withdrawn ×0.6
-                                                                     │
+                                                                     â”‚
+                                  Status-aware ranking: current Ã—1.0, unverified Ã—0.9, withdrawn Ã—0.6
+                                                                     â”‚
                                                              top 5 chunks
-                                                                     │
-                  best score too low? ── yes ─► "I couldn't find this in my knowledge base"
-                                                                     │ no
+                                                                     â”‚
+                  best score too low? â”€â”€ yes â”€â–º "I couldn't find this in my knowledge base"
+                                                                     â”‚ no
                                   LLM (gpt-oss-120b on Groq) with rules: answer only from sources,
                                   cite [Source n], respect "applies to", warn on withdrawn/unverified
-                                                                     │
+                                                                     â”‚
                                   Answer + expandable source list (lender, status, page, link)
 ```
 
@@ -117,7 +117,7 @@ question-answering flow** runs for every question.
 | Keyword search | **rank-bm25** | Catches exact terms (amounts, "KFS", lender names) that vector search can miss |
 | Fusion | Reciprocal Rank Fusion | Simple, robust way to merge two rankings without tuning score scales |
 | Reranker | **BAAI/bge-reranker-v2-m3** (cross-encoder) | Reads question and chunk together, so it ranks far more precisely than vector similarity |
-| LLM | **openai/gpt-oss-120b on Groq** | Open-weight model, very fast (about 1–2 s per answer), free tier available |
+| LLM | **openai/gpt-oss-120b on Groq** | Open-weight model, very fast (about 1â€“2 s per answer), free tier available |
 | UI | **Streamlit** | Chat UI in about 100 lines of Python |
 | Hardware | PyTorch 2.6 with CUDA 12.4 | Reranker on GPU (tested on a 4 GB RTX 2050), embedder on CPU |
 
