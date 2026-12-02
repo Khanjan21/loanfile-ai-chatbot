@@ -9,6 +9,7 @@ and the pipeline can be debugged stage by stage.
 """
 import csv
 import gc
+import os
 import pickle
 import re
 from pathlib import Path
@@ -56,8 +57,15 @@ def _matches(meta: dict, where: dict | None) -> bool:
     return all(meta.get(k) == v for c in conds for k, v in c.items())
 
 
+def reranker_enabled() -> bool:
+    """LOANFILE_RERANKER=off (in .env) runs a lite mode without the reranker: ~2 GB less memory and no CUDA, for
+    machines that cannot hold both models (on Windows, GPU memory also counts against the system commit limit)."""
+    return os.getenv("LOANFILE_RERANKER", "on").strip().lower() not in ("off", "0", "false", "no")
+
+
 class HybridRetriever:
-    def __init__(self) -> None:
+    def __init__(self, use_reranker: bool | None = None) -> None:
+        self.use_reranker = reranker_enabled() if use_reranker is None else use_reranker
         # Windows keeps part of a laptop GPU's memory for the display: on the 4 GB RTX 2050 only one of the two
         # models fits. The reranker does the heavy work (30 long pairs per question) so it gets the GPU; the
         # embedder only encodes one short question, which takes ~0.3 s on CPU in bfloat16 (~1.1 GB RAM).
@@ -65,10 +73,12 @@ class HybridRetriever:
         # Load order matters on a low-RAM laptop: on Windows a GPU allocation fails when system RAM is tight, and
         # bge-m3 ships as pytorch_model.bin, which briefly needs ~2.2 GB of RAM to load. So the reranker goes onto
         # the GPU first, while RAM is free, and the embedder loads after.
-        gpu = torch.cuda.is_available()
-        self.reranker = CrossEncoder(str(RERANK_DIR), device="cuda" if gpu else "cpu", max_length=1024,
-                                     model_kwargs={"torch_dtype": torch.float16} if gpu else {})
-        gc.collect()
+        self.reranker = None
+        if self.use_reranker:
+            gpu = torch.cuda.is_available()
+            self.reranker = CrossEncoder(str(RERANK_DIR), device="cuda" if gpu else "cpu", max_length=1024,
+                                         model_kwargs={"torch_dtype": torch.float16} if gpu else {})
+            gc.collect()
         self.embedder = SentenceTransformer(str(EMBED_DIR), device="cpu", model_kwargs={"torch_dtype": torch.bfloat16})
         gc.collect()
         self.col = chromadb.PersistentClient(path=str(CHROMA_DIR)).get_collection(COLLECTION)
@@ -108,9 +118,14 @@ class HybridRetriever:
                 fused[cid] = fused.get(cid, 0.0) + 1.0 / (RRF_K + rank)
         candidates = sorted(fused, key=lambda c: -fused[c])[:CANDIDATES]
 
-        # Reranker reads (question, chunk) together and scores relevance 0..1
-        pairs = [(query, f"{self.store[c]['meta']['heading']}\n{self.store[c]['text']}") for c in candidates]
-        scores = self.reranker.predict(pairs, batch_size=8, show_progress_bar=False) if pairs else []
+        if self.reranker is not None:
+            # Reranker reads (question, chunk) together and scores relevance 0..1
+            pairs = [(query, f"{self.store[c]['meta']['heading']}\n{self.store[c]['text']}") for c in candidates]
+            scores = self.reranker.predict(pairs, batch_size=8, show_progress_bar=False) if pairs else []
+        else:
+            # Lite mode: the fused rank is the relevance, scaled so a chunk ranked 1st by both retrievers scores 1.0.
+            # Not comparable to reranker scores, so answer.py skips its "not found" cutoff in this mode.
+            scores = [fused[c] / (2.0 / (RRF_K + 1)) for c in candidates]
 
         # Status-aware ordering: down-weight withdrawn / unverified sources
         final = [float(scores[i]) * STATUS_WEIGHT.get(self.store[c]["meta"]["status"], 0.9)

@@ -8,6 +8,7 @@ vectorstore/ (see README.md).
 import streamlit as st
 
 from rag.answer import MODEL, LoanAssistant
+from retrieval.hybrid import reranker_enabled
 
 st.set_page_config(page_title="LoanFile AI", page_icon="💬", layout="centered")
 
@@ -47,7 +48,9 @@ with st.sidebar:
         st.session_state.messages = []
         st.rerun()
     st.divider()
-    st.caption(f"Model: {MODEL} on Groq · Information only, not financial advice. "
+    if not reranker_enabled():
+        st.caption("Lite mode: reranker off to save memory (LOANFILE_RERANKER=off).")
+    st.caption(f"Model: {MODEL} on Groq ·Information only, not financial advice. "
                "Always confirm with the lender's official Key Facts Statement.")
 
 # ── chat ─────────────────────────────────────────────────────────────────────

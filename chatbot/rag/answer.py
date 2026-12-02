@@ -84,7 +84,9 @@ class LoanAssistant:
             "score": round(h["final_score"], 3),
         } for i, h in enumerate(hits, 1)]
 
-        if top < NO_ANSWER_THRESHOLD:
+        # The cutoff is calibrated on reranker scores; in lite mode (no reranker) the LLM's "answer only from the
+        # sources" rule handles questions the knowledge base does not cover.
+        if self.retriever.reranker is not None and top < NO_ANSWER_THRESHOLD:
             return {"answer": "I couldn't find information about this in my loan knowledge base. Please check the "
                               "lender's official website or the RBI website (rbi.org.in) for this question.",
                     "sources": [], "top_score": top, "llm_called": False}

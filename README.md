@@ -65,6 +65,8 @@ python -m venv .venv
 #    GROQ_API_KEY=your_key_here
 #    (optional) GROQ_MODEL=openai/gpt-oss-120b
 #    (optional) GROQ_REASONING_EFFORT=low
+#    (optional) LOANFILE_RERANKER=off   lite mode for low-memory machines: skips the reranker (~1.5 GB less,
+#               no CUDA); the top 5 chunks come from the fused vector + BM25 ranking instead
 
 # 5. Run the chat UI
 .venv\Scripts\streamlit run app.py
