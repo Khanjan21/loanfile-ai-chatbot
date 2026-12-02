@@ -1,0 +1,15 @@
+# secrets
+.env
+
+# local environment and large downloaded models (re-create with ingestion/download_model.py)
+.venv/
+embedding_model/
+reranker_model/
+
+# generated (rebuild with ingestion/embed_to_chroma.py and ingestion/build_bm25.py)
+vectorstore/
+
+# documents removed from the dataset (wrong file kept locally for reference)
+dataset/excluded/
+
+__pycache__/
